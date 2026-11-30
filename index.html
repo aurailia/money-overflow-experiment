@@ -105,6 +105,16 @@ input[type="range"] { width: 100%; accent-color: var(--gold); }
 .btn-gold { background: linear-gradient(135deg, var(--gold-hi), var(--gold) 50%, var(--gold-lo)); color: var(--ink); box-shadow: 0 6px 24px rgba(216, 180, 104, 0.25); }
 .btn-gold:hover { box-shadow: 0 8px 32px rgba(216, 180, 104, 0.45); }
 .btn-ghost { background: transparent; color: var(--lavender); border: 1px solid rgba(214, 196, 236, 0.35); }
+.dream-panel { text-align: center; }
+.dream-panel h2 { font-size: 26px; }
+.dream-panel p { margin-left: auto; margin-right: auto; }
+.dream-steps { text-align: left; max-width: 440px; margin: 6px auto 16px; padding-left: 20px; color: #e6dcec; font-size: 14px; }
+.dream-steps li { margin-bottom: 6px; }
+.dream-frame { position: relative; margin: 8px auto 14px; max-width: 340px; border-radius: 22px; padding: 3px; background: linear-gradient(135deg, var(--gold-hi), var(--gold) 50%, var(--gold-lo)); box-shadow: 0 10px 40px rgba(216, 180, 104, 0.25); }
+.dream-frame img { display: block; width: 100%; max-height: 560px; object-fit: cover; object-position: top; border-radius: 19px; cursor: zoom-in; transition: max-height 0.3s; }
+.dream-frame.open img { max-height: none; cursor: zoom-out; }
+.dream-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.dream-msg { font-size: 13px; color: var(--gold-hi); min-height: 18px; margin-top: 10px; }
 .btn-ghost:hover { border-color: var(--lavender); color: var(--text); }
 .btn-pink { background: var(--pink); color: #fff; }
 .btn:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
@@ -262,6 +272,9 @@ input[type="range"] { width: 100%; accent-color: var(--gold); }
 .cel { max-height: calc(100vh - 40px); overflow-y: auto; }
 .cel-title { font-family: var(--display); font-weight: 500; font-size: 34px; margin: 0 0 6px; color: var(--gold-hi); }
 .cel-card { display: block; width: 100%; max-width: 340px; margin: 14px auto 12px; border-radius: 16px; border: 1px solid var(--line); box-shadow: 0 16px 40px rgba(0,0,0,0.5); -webkit-touch-callout: default; }
+.cel-toggle { display: flex; align-items: center; gap: 8px; justify-content: flex-start; margin-top: 8px; font-size: 14px; color: var(--text); cursor: pointer; }
+.cel-toggle input { width: 18px; height: 18px; accent-color: var(--gold); }
+#celGo { text-decoration: none; display: inline-block; }
 .cel-label { display: block; text-align: left; margin-top: 4px; }
 .cel-post { margin-top: 6px; min-height: 130px; font-size: 14px; line-height: 1.5; text-align: left; }
 .move textarea { min-height: 70px; font-size: 12px; word-break: break-all; }
@@ -440,6 +453,31 @@ input[type="range"] { width: 100%; accent-color: var(--gold); }
         </div>
         <span class="daypill" id="dayPill">Day 1</span>
       </div>
+    </div>
+
+    <div class="panel dream-panel" id="dreamPanel">
+      <p class="eyebrow">My Dream Bank Account</p>
+      <div id="dreamEmpty">
+        <h2>See your numbers every day.</h2>
+        <p>Screenshot your real bank app, change the balances to the numbers you want to see, and upload it here. It'll be waiting for you every time you open your Overflow Account.</p>
+        <ol class="dream-steps">
+          <li>Screenshot your bank app home screen.</li>
+          <li>Scribble out your account numbers with your phone's markup tool.</li>
+          <li>Change the balances. Easiest way: upload it to ChatGPT and say "This is for my personal vision board. Keep this screenshot looking the same, change the balances to: checking $____, savings $____, and add a small gold label at the top that says ✦ My Dream Account."</li>
+          <li>Upload your dream version below.</li>
+        </ol>
+      </div>
+      <div id="dreamFull" hidden>
+        <h2>This is your bank account.</h2>
+        <div class="dream-frame" id="dreamFrame"><img id="dreamImg" alt="My dream bank account"></div>
+        <p>Look at it. Breathe it in. This is already yours. ✦</p>
+      </div>
+      <div class="dream-actions">
+        <button class="btn btn-gold" id="dreamUpload" type="button">Upload my dream account</button>
+        <button class="btn btn-ghost" id="dreamRemove" type="button" hidden>Remove</button>
+      </div>
+      <input type="file" id="dreamFile" accept="image/*" hidden>
+      <div class="dream-msg" id="dreamMsg" aria-live="polite"></div>
     </div>
 
     <div class="panel deposit" id="depositPanel">
@@ -636,12 +674,16 @@ input[type="range"] { width: 100%; accent-color: var(--gold); }
     <h2 class="cel-title" id="celTitle">Day 1 all spent ✦</h2>
     <p class="spent" id="celSub">Every bit of it. That's the woman who lives in overflow.</p>
     <img class="cel-card" id="celImg" alt="Your overflow card for today">
-    <p class="hint" id="celHint">Press and hold the card to save it to your phone (on a computer, right-click and choose Save image). Then copy your post below and share both in the community.</p>
+    <p class="hint" id="celHint">Press and hold the card to save it to your phone (on a computer, right-click and choose Save image). Then copy your post, tap Post it in Embody Wealth, and share both with us.</p>
     <label for="celPost" class="cel-label">Your post, ready to share</label>
+    <label class="cel-toggle"><input type="checkbox" id="celDetail" checked> Include what I bought</label>
     <textarea id="celPost" class="cel-post" readonly></textarea>
     <div class="row" style="justify-content:center">
       <button class="btn btn-ghost" id="celCopy" type="button">Copy my post</button>
-      <button class="btn btn-gold" id="celDone" type="button">I am her ✦</button>
+      <a class="btn btn-gold" id="celGo" href="https://www.skool.com/embody-wealth" target="_blank" rel="noopener">Post it in Embody Wealth ✦</a>
+    </div>
+    <div class="row" style="justify-content:center;margin-top:10px">
+      <button class="btn btn-ghost" id="celDone" type="button">I am her. Close ✦</button>
     </div>
     <p class="saved" id="celMsg" aria-live="polite"></p>
   </div>
@@ -1362,7 +1404,8 @@ function celebrateDay(d) {
   $("celTitle").textContent = "Day " + d + " all spent ✦";
   $("celSub").textContent = "You spent all " + moneyRound.format(d * 1000) + ". Your Day " + (d + 1) + " deposit of " + moneyRound.format((d + 1) * 1000) + " lands after midnight.";
   $("celMsg").textContent = "";
-  $("celPost").value = "Day " + d + " all spent ✦\n\nI just spent " + moneyRound.format(d * 1000) + " from overflow in The Money Overflow Experiment, and it's coming back to me multiplied.\n\nMy highest self says: \u201C" + celMantra + "\u201D\n\nI am the woman who already has more than enough. ✨";
+  celDay = d;
+  $("celPost").value = buildSharePost(d);
   $("celImg").removeAttribute("src");
   $("celVeil").hidden = false;
   $("celDone").focus();
@@ -1451,6 +1494,22 @@ function drawCard(d) {
   ctx.fillText(state.name ? state.name.toUpperCase() + "  ✦  EMBODY WEALTH" : "EMBODY WEALTH", W / 2, H - 150);
   try { $("celImg").src = cv.toDataURL("image/png"); } catch (e) { $("celHint").textContent = "Take a screenshot of this moment and share it in the community."; }
 }
+
+var celDay = 0;
+
+function buildSharePost(d) {
+  if (!$("celDetail").checked) {
+    return "Day " + d + " all spent ✦\n\nI just spent " + moneyRound.format(d * 1000) + " from overflow in The Money Overflow Experiment, and it's coming back to me multiplied. 💸\n\nMy highest self says: \u201C" + celMantra + "\u201D\n\nI am the woman who already has more than enough. ✨";
+  }
+  var items = state.tx.filter(function (t) { return t.type === "spend" && t.day === d; }).sort(function (a, b) { return a.ts - b.ts; });
+  var out = "Day " + d + " all spent ✦\n\nHere's how I spent my " + moneyRound.format(d * 1000) + " from overflow:\n";
+  var i;
+  for (i = 0; i < items.length; i++) { out += "✦ " + items[i].desc + " " + money.format(items[i].amount).replace(".00", "") + "\n"; }
+  out += "\nAnd it's all coming back to me multiplied: " + moneyRound.format(d * 1000 * 2) + " on its way! 💸\n\nMy highest self says: \u201C" + celMantra + "\u201D\n\nI am the woman who already has more than enough. ✨";
+  return out;
+}
+
+function onDetailToggle() { if (celDay) { $("celPost").value = buildSharePost(celDay); $("celMsg").textContent = ""; } }
 
 function closeCelebrate() {
   $("celVeil").hidden = true;
@@ -1833,6 +1892,55 @@ function onRecListClick(e) {
 
 function onRecKey(e) { if (e.key === "Enter") { e.preventDefault(); logReceived(); } }
 
+/* ---------- Dream Bank Account ---------- */
+var DREAM_KEY = "moneyOverflowExperiment.dream";
+function getDream() { try { return window.localStorage.getItem(DREAM_KEY) || ""; } catch (e) { return ""; } }
+function renderDream() {
+  var d = getDream();
+  $("dreamEmpty").hidden = !!d;
+  $("dreamFull").hidden = !d;
+  $("dreamRemove").hidden = !d;
+  $("dreamUpload").textContent = d ? "Replace it" : "Upload my dream account";
+  if (d) { $("dreamImg").src = d; }
+}
+function dreamMsg(t) { $("dreamMsg").textContent = t; }
+function onDreamFile(e) {
+  var f = e.target.files && e.target.files[0];
+  e.target.value = "";
+  if (!f) { return; }
+  if (!/^image\//.test(f.type)) { dreamMsg("That doesn't look like an image. Try a screenshot."); return; }
+  dreamMsg("Making it yours...");
+  var reader = new FileReader();
+  reader.onload = function () {
+    var img = new Image();
+    img.onload = function () {
+      var maxW = 900, w = img.width, h = img.height;
+      if (w > maxW) { h = Math.round(h * maxW / w); w = maxW; }
+      var c = document.createElement("canvas");
+      c.width = w; c.height = h;
+      c.getContext("2d").drawImage(img, 0, 0, w, h);
+      var q = 0.85, data = c.toDataURL("image/jpeg", q);
+      while (data.length > 1800000 && q > 0.4) { q -= 0.15; data = c.toDataURL("image/jpeg", q); }
+      try {
+        window.localStorage.setItem(DREAM_KEY, data);
+        renderDream();
+        dreamMsg("Saved. Welcome to your new balance. 💎");
+        if (typeof playChaChing === "function") { try { playChaChing(); } catch (x) {} }
+      } catch (err) {
+        dreamMsg("Your browser ran out of room for that image. Try a smaller screenshot.");
+      }
+    };
+    img.onerror = function () { dreamMsg("I couldn't read that image. Try another screenshot."); };
+    img.src = reader.result;
+  };
+  reader.readAsDataURL(f);
+}
+function removeDream() {
+  try { window.localStorage.removeItem(DREAM_KEY); } catch (e) {}
+  renderDream();
+  dreamMsg("Removed. Upload a new one any time.");
+}
+
 function renderAll() {
   renderLegend();
   renderLog();
@@ -1840,6 +1948,7 @@ function renderAll() {
   renderBaseline();
   renderAccount();
   renderMute();
+  renderDream();
 }
 
 function init() {
@@ -1849,6 +1958,10 @@ function init() {
   for (i = 0; i < tabs.length; i++) { tabs[i].addEventListener("click", onTabClick); }
   window.addEventListener("hashchange", onHash);
   $("goAccount").addEventListener("click", goAccount);
+  $("dreamUpload").addEventListener("click", function () { $("dreamFile").click(); });
+  $("dreamFile").addEventListener("change", onDreamFile);
+  $("dreamRemove").addEventListener("click", removeDream);
+  $("dreamFrame").addEventListener("click", function () { this.classList.toggle("open"); });
   $("inNumber").addEventListener("input", updateZeros);
   $("saveDetails").addEventListener("click", saveDetails);
   $("inFeel").addEventListener("input", onFeel);
@@ -1863,6 +1976,7 @@ function init() {
   document.querySelector(".tracks").addEventListener("click", onTrackClick);
   $("celDone").addEventListener("click", closeCelebrate);
   $("celCopy").addEventListener("click", copyMantra);
+  $("celDetail").addEventListener("change", onDetailToggle);
   $("moveBtn").addEventListener("click", toggleMove);
   $("copyBackup").addEventListener("click", copyBackup);
   $("restoreBtn").addEventListener("click", askRestore);
