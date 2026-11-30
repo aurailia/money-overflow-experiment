@@ -114,6 +114,8 @@ input[type="range"] { width: 100%; accent-color: var(--gold); }
 .dream-frame img { display: block; width: 100%; max-height: 560px; object-fit: cover; object-position: top; border-radius: 19px; cursor: zoom-in; transition: max-height 0.3s; }
 .dream-frame.open img { max-height: none; cursor: zoom-out; }
 .dream-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.dream-back { text-align: center; font-size: 13px; color: var(--lavender); margin: -4px 0 0; }
+.dream-back button { background: none; border: 0; color: var(--gold-hi); font: inherit; text-decoration: underline; cursor: pointer; padding: 0 2px; }
 .dream-msg { font-size: 13px; color: var(--gold-hi); min-height: 18px; margin-top: 10px; }
 .btn-ghost:hover { border-color: var(--lavender); color: var(--text); }
 .btn-pink { background: var(--pink); color: #fff; }
@@ -455,6 +457,15 @@ input[type="range"] { width: 100%; accent-color: var(--gold); }
       </div>
     </div>
 
+    <div class="panel deposit" id="depositPanel">
+      <div>
+        <p class="eyebrow" id="depositEyebrow">Incoming deposit</p>
+        <div class="amt" id="depositAmt">$1,000.00</div>
+        <div class="note" id="depositNote">From: The Universe</div>
+      </div>
+      <button class="btn btn-gold pulse" id="claimBtn" type="button">Receive my deposit</button>
+    </div>
+
     <div class="panel dream-panel" id="dreamPanel">
       <p class="eyebrow">My Dream Bank Account</p>
       <div id="dreamEmpty">
@@ -475,19 +486,13 @@ input[type="range"] { width: 100%; accent-color: var(--gold); }
       <div class="dream-actions">
         <button class="btn btn-gold" id="dreamUpload" type="button">Upload my dream account</button>
         <button class="btn btn-ghost" id="dreamRemove" type="button" hidden>Remove</button>
+        <button class="btn btn-ghost" id="dreamSkip" type="button">No thanks, I'll keep it on my phone</button>
       </div>
       <input type="file" id="dreamFile" accept="image/*" hidden>
       <div class="dream-msg" id="dreamMsg" aria-live="polite"></div>
     </div>
 
-    <div class="panel deposit" id="depositPanel">
-      <div>
-        <p class="eyebrow" id="depositEyebrow">Incoming deposit</p>
-        <div class="amt" id="depositAmt">$1,000.00</div>
-        <div class="note" id="depositNote">From: The Universe</div>
-      </div>
-      <button class="btn btn-gold pulse" id="claimBtn" type="button">Receive my deposit</button>
-    </div>
+    <p class="dream-back" id="dreamBack" hidden>✦ Want your dream bank account here after all? <button type="button" id="dreamShow">Add it</button></p>
 
     <div class="panel" id="spendPanel">
       <p class="eyebrow">The rule of the game</p>
@@ -1895,8 +1900,15 @@ function onRecKey(e) { if (e.key === "Enter") { e.preventDefault(); logReceived(
 /* ---------- Dream Bank Account ---------- */
 var DREAM_KEY = "moneyOverflowExperiment.dream";
 function getDream() { try { return window.localStorage.getItem(DREAM_KEY) || ""; } catch (e) { return ""; } }
+var DREAM_SKIP_KEY = "moneyOverflowExperiment.dreamSkip";
+function dreamSkipped() { try { return window.localStorage.getItem(DREAM_SKIP_KEY) === "1"; } catch (e) { return false; } }
+function setDreamSkip(v) { try { if (v) { window.localStorage.setItem(DREAM_SKIP_KEY, "1"); } else { window.localStorage.removeItem(DREAM_SKIP_KEY); } } catch (e) {} renderDream(); }
 function renderDream() {
   var d = getDream();
+  var skip = !d && dreamSkipped();
+  $("dreamPanel").hidden = skip;
+  $("dreamBack").hidden = !skip;
+  $("dreamSkip").hidden = !!d;
   $("dreamEmpty").hidden = !!d;
   $("dreamFull").hidden = !d;
   $("dreamRemove").hidden = !d;
@@ -1923,6 +1935,7 @@ function onDreamFile(e) {
       while (data.length > 1800000 && q > 0.4) { q -= 0.15; data = c.toDataURL("image/jpeg", q); }
       try {
         window.localStorage.setItem(DREAM_KEY, data);
+        try { window.localStorage.removeItem(DREAM_SKIP_KEY); } catch (z) {}
         renderDream();
         dreamMsg("Saved. Welcome to your new balance. 💎");
         if (typeof playChaChing === "function") { try { playChaChing(); } catch (x) {} }
@@ -1961,6 +1974,8 @@ function init() {
   $("dreamUpload").addEventListener("click", function () { $("dreamFile").click(); });
   $("dreamFile").addEventListener("change", onDreamFile);
   $("dreamRemove").addEventListener("click", removeDream);
+  $("dreamSkip").addEventListener("click", function () { setDreamSkip(true); });
+  $("dreamShow").addEventListener("click", function () { $("dreamMsg").textContent = ""; setDreamSkip(false); });
   $("dreamFrame").addEventListener("click", function () { this.classList.toggle("open"); });
   $("inNumber").addEventListener("input", updateZeros);
   $("saveDetails").addEventListener("click", saveDetails);
