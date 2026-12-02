@@ -105,6 +105,13 @@ input[type="range"] { width: 100%; accent-color: var(--gold); }
 .btn-gold { background: linear-gradient(135deg, var(--gold-hi), var(--gold) 50%, var(--gold-lo)); color: var(--ink); box-shadow: 0 6px 24px rgba(216, 180, 104, 0.25); }
 .btn-gold:hover { box-shadow: 0 8px 32px rgba(216, 180, 104, 0.45); }
 .btn-ghost { background: transparent; color: var(--lavender); border: 1px solid rgba(214, 196, 236, 0.35); }
+.act-link { display: flex; align-items: center; gap: 14px; text-decoration: none; padding: 16px 20px; border-radius: 18px; border: 1px solid rgba(216, 180, 104, 0.45); background: linear-gradient(135deg, rgba(216, 180, 104, 0.14), rgba(43, 22, 51, 0.6)); color: var(--text); transition: border-color 0.2s, transform 0.15s; }
+.act-link:hover { border-color: var(--gold); }
+.act-link:active { transform: scale(0.99); }
+.act-ico { color: var(--gold); font-size: 20px; }
+.act-txt { flex: 1; font-size: 13px; color: #e6dcec; line-height: 1.45; }
+.act-txt strong { font-family: var(--display); font-weight: 500; font-size: 19px; color: var(--gold-hi); }
+.act-arrow { color: var(--gold); font-size: 20px; }
 .dream-panel { text-align: center; }
 .dream-panel h2 { font-size: 26px; }
 .dream-panel p { margin-left: auto; margin-right: auto; }
@@ -456,6 +463,12 @@ input[type="range"] { width: 100%; accent-color: var(--gold); }
         <span class="daypill" id="dayPill">Day 1</span>
       </div>
     </div>
+
+    <a class="act-link" id="actLink" href="https://www.skool.com/embody-wealth/classroom/a54ebc84?md=26fd9cb4825142548ee8b2d8afa4752e" target="_blank" rel="noopener">
+      <span class="act-ico" aria-hidden="true">✦</span>
+      <span class="act-txt"><strong id="actDay">Your Day 1 activation</strong><br><span>Wherever you are is perfect. Open the daily activations and pick your day.</span></span>
+      <span class="act-arrow" aria-hidden="true">→</span>
+    </a>
 
     <div class="panel deposit" id="depositPanel">
       <div>
@@ -1081,6 +1094,7 @@ function renderAccount() {
   $("balLabel").textContent = "Left to spend today";
   $("holderOut").textContent = state.name ? state.name : "Account holder";
   $("dayPill").textContent = "Day " + (stage === "ready" || stage === "first" ? nextNum() : n);
+  $("actDay").textContent = "Your Day " + (stage === "ready" || stage === "first" ? nextNum() : n) + " activation";
   renderDeposit();
   $("statIn").textContent = moneyRound.format(t.received);
   $("statOut").textContent = moneyRound.format(t.spent);
