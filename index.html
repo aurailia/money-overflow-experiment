@@ -286,6 +286,8 @@ input[type="range"] { width: 100%; accent-color: var(--gold); }
 #celGo { text-decoration: none; display: inline-block; }
 .cel-label { display: block; text-align: left; margin-top: 4px; }
 .cel-post { margin-top: 6px; min-height: 130px; font-size: 14px; line-height: 1.5; text-align: left; }
+.safe { border: 1px solid rgba(232, 200, 120, 0.45); }
+.safe h2 { font-size: 20px; margin: 4px 0 6px; }
 .move textarea { min-height: 70px; font-size: 12px; word-break: break-all; }
 
 /* Confetti */
@@ -461,6 +463,17 @@ input[type="range"] { width: 100%; accent-color: var(--gold); }
           <div class="acct">•••• •••• •••• 0111</div>
         </div>
         <span class="daypill" id="dayPill">Day 1</span>
+      </div>
+    </div>
+
+    <div class="panel safe" id="safePanel" hidden>
+      <p class="eyebrow">✦ Keep your overflow safe</p>
+      <h2>Save your restore link</h2>
+      <p class="note">Your progress lives on this device, and phones sometimes clear it. Copy your restore link and save it in your Notes. If anything ever disappears, tap the link and you're right back where you were.</p>
+      <div class="row">
+        <button class="btn btn-gold" id="safeCopy" type="button">Copy my restore link</button>
+        <button class="btn btn-ghost" id="safeLater" type="button">Remind me later</button>
+        <span class="saved" id="safeMsg" aria-live="polite"></span>
       </div>
     </div>
 
@@ -651,13 +664,14 @@ input[type="range"] { width: 100%; accent-color: var(--gold); }
   <div class="panel move" id="movePanel" hidden>
     <p class="eyebrow">Move to another device</p>
     <h2>Take your overflow with you</h2>
-    <p>Your entries save on this device only. To use another phone or computer, copy your backup code here, then paste it into the Overflow Account on your other device.</p>
+    <p>Your entries save on this device only. The easiest way to keep them safe is your restore link. Save it in your Notes, and tap it on any phone or computer to bring everything back. You can also copy the code and paste it below on your other device.</p>
     <div class="field" style="margin-top:14px">
       <label for="backupOut">Your backup code</label>
       <textarea id="backupOut" readonly></textarea>
     </div>
     <div class="row">
-      <button class="btn btn-gold" id="copyBackup" type="button">Copy my code</button>
+      <button class="btn btn-gold" id="copyLink" type="button">Copy my restore link</button>
+      <button class="btn btn-ghost" id="copyBackup" type="button">Copy my code</button>
       <span class="saved" id="copyMsg" aria-live="polite"></span>
     </div>
     <div class="field" style="margin-top:22px">
@@ -983,7 +997,7 @@ function showView(name) {
   $("view-log").classList.toggle("on", name === "log");
 }
 
-function onHash() { showView((location.hash || "#start").slice(1)); }
+function onHash() { if (checkRestoreLink()) { return; } showView((location.hash || "#start").slice(1)); }
 
 function onTabClick(e) {
   var v = e.currentTarget.getAttribute("data-view");
@@ -1597,6 +1611,91 @@ function askRestore() {
   $("restoreConfirm").hidden = false;
 }
 
+var SAVED_KEY = "moneyOverflowExperiment.lastSaved";
+var SNOOZE_KEY = "moneyOverflowExperiment.saveSnooze";
+var SAVE_EVERY = 3 * 24 * 60 * 60 * 1000;
+
+function restoreLink() {
+  var base = location.href.split("#")[0];
+  return base + "#restore=" + encodeURIComponent(makeBackup());
+}
+
+function getNum(k) { try { return parseInt(window.localStorage.getItem(k) || "0", 10) || 0; } catch (e) { return 0; } }
+function setNum(k, v) { try { window.localStorage.setItem(k, String(v)); } catch (e) {} }
+
+function markSaved() { setNum(SAVED_KEY, Date.now()); setNum(SNOOZE_KEY, 0); }
+
+function copyText(text, onOk, onFail) {
+  try {
+    navigator.clipboard.writeText(text).then(onOk, onFail);
+  } catch (e) { onFail(); }
+}
+
+function copyLink() {
+  var link = restoreLink();
+  var msg = $("copyMsg");
+  copyText(link, function () {
+    markSaved(); renderSafe();
+    msg.textContent = "Copied ✦ Save it in your Notes. Tap it anytime to bring your overflow back.";
+  }, function () {
+    $("backupOut").value = link;
+    $("backupOut").focus(); $("backupOut").select();
+    markSaved(); renderSafe();
+    msg.textContent = "Your link is selected. Copy it and save it in your Notes.";
+  });
+}
+
+function safeCopy() {
+  var link = restoreLink();
+  copyText(link, function () {
+    markSaved();
+    $("safeMsg").textContent = "Copied ✦ Now paste it in your Notes.";
+    setTimeout(renderSafe, 4000);
+  }, function () {
+    $("movePanel").hidden = false;
+    $("backupOut").value = link;
+    $("movePanel").scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+    $("backupOut").focus(); $("backupOut").select();
+    markSaved(); renderSafe();
+    $("copyMsg").textContent = "Your link is selected. Copy it and save it in your Notes.";
+  });
+}
+
+function safeLater() { setNum(SNOOZE_KEY, Date.now()); renderSafe(); }
+
+function renderSafe() {
+  var p = $("safePanel");
+  if (!p) { return; }
+  var now = Date.now();
+  var due = state.claimed.length > 0 && now - getNum(SAVED_KEY) > SAVE_EVERY && now - getNum(SNOOZE_KEY) > 24 * 60 * 60 * 1000;
+  p.hidden = !due;
+  if (due) { $("safeMsg").textContent = ""; }
+}
+
+/* A restore link opens the app with #restore=CODE. */
+function checkRestoreLink() {
+  var h = location.hash || "";
+  if (h.indexOf("#restore=") !== 0) { return false; }
+  var code = "";
+  try { code = decodeURIComponent(h.slice(9)); } catch (e) { code = ""; }
+  try { history.replaceState(null, "", location.href.split("#")[0] + "#account"); } catch (e) { location.hash = "account"; }
+  showView("account");
+  var obj = parseBackup(code);
+  if (!obj) { showToast("Hmm ✦", "That restore link didn't come through whole. Try copying it again."); return true; }
+  $("backupIn").value = code;
+  if (state.claimed.length === 0 && state.tx.length === 0) {
+    doRestore();
+    markSaved(); renderSafe();
+    return true;
+  }
+  $("movePanel").hidden = false;
+  $("backupOut").value = makeBackup();
+  $("restoreRow").hidden = true;
+  $("restoreConfirm").hidden = false;
+  $("movePanel").scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+  return true;
+}
+
 function cancelRestore() { $("restoreRow").hidden = false; $("restoreConfirm").hidden = true; }
 
 function doRestore() {
@@ -1619,6 +1718,7 @@ function doRestore() {
   $("backupOut").value = makeBackup();
   playChaChing();
   showToast("Welcome back ✦", "Your overflow is here now.");
+  markSaved(); renderSafe();
 }
 
 function confetti() {
@@ -1976,6 +2076,7 @@ function renderAll() {
   renderAccount();
   renderMute();
   renderDream();
+  renderSafe();
 }
 
 function init() {
@@ -2008,6 +2109,10 @@ function init() {
   $("celDetail").addEventListener("change", onDetailToggle);
   $("moveBtn").addEventListener("click", toggleMove);
   $("copyBackup").addEventListener("click", copyBackup);
+  $("copyLink").addEventListener("click", copyLink);
+  $("safeCopy").addEventListener("click", safeCopy);
+  $("safeLater").addEventListener("click", safeLater);
+  try { if (navigator.storage && navigator.storage.persist) { navigator.storage.persist(); } } catch (e) {}
   $("restoreBtn").addEventListener("click", askRestore);
   $("restoreNo").addEventListener("click", cancelRestore);
   $("restoreYes").addEventListener("click", doRestore);
