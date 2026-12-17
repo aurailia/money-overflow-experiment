@@ -1597,7 +1597,13 @@ function selectBackup() {
 
 function parseBackup(code) {
   code = (code || "").replace(/\s+/g, "");
-  if (code.indexOf(BACKUP_PREFIX) !== 0) { return null; }
+  /* Accept a pasted restore link or a code copied from one (with %3A, %3D and so on). */
+  for (var i = 0; i < 3 && code.indexOf("%") !== -1; i++) {
+    try { code = decodeURIComponent(code); } catch (e) { break; }
+  }
+  var at = code.indexOf(BACKUP_PREFIX);
+  if (at === -1) { return null; }
+  code = code.slice(at);
   try {
     var obj = JSON.parse(decodeURIComponent(escape(atob(code.slice(BACKUP_PREFIX.length)))));
     if (!obj || typeof obj !== "object" || !Array.isArray(obj.tx)) { return null; }
