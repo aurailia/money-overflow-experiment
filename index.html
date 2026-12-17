@@ -468,10 +468,11 @@ input[type="range"] { width: 100%; accent-color: var(--gold); }
 
     <div class="panel safe" id="safePanel" hidden>
       <p class="eyebrow">✦ Keep your overflow safe</p>
-      <h2>Save your restore link</h2>
-      <p class="note">Your progress lives on this device, and phones sometimes clear it. Copy your restore link and save it in your Notes. If anything ever disappears, tap the link and you're right back where you were.</p>
+      <h2>Save your backup file</h2>
+      <p class="note">Your progress lives on this device, and phones sometimes clear it. Save your backup file to your phone. If anything ever disappears, restore it in two taps and you're right back where you were.</p>
       <div class="row">
-        <button class="btn btn-gold" id="safeCopy" type="button">Copy my restore link</button>
+        <button class="btn btn-gold" id="safeFile" type="button">Save my backup file</button>
+        <button class="btn btn-ghost" id="safeCopy" type="button">Copy my restore link</button>
         <button class="btn btn-ghost" id="safeLater" type="button">Remind me later</button>
         <span class="saved" id="safeMsg" aria-live="polite"></span>
       </div>
@@ -664,18 +665,24 @@ input[type="range"] { width: 100%; accent-color: var(--gold); }
   <div class="panel move" id="movePanel" hidden>
     <p class="eyebrow">Move to another device</p>
     <h2>Take your overflow with you</h2>
-    <p>Your entries save on this device only. The easiest way to keep them safe is your restore link. Save it in your Notes, and tap it on any phone or computer to bring everything back. You can also copy the code and paste it below on your other device.</p>
+    <p>Your entries save on this device only. The easiest way to keep them safe is your backup file. Tap "Save my backup file" and keep it in your Files or Notes. If your overflow ever disappears, or you switch phones, tap "Restore from my backup file" and pick it. That's it.</p>
     <div class="field" style="margin-top:14px">
       <label for="backupOut">Your backup code</label>
       <textarea id="backupOut" readonly></textarea>
     </div>
     <div class="row">
-      <button class="btn btn-gold" id="copyLink" type="button">Copy my restore link</button>
+      <button class="btn btn-gold" id="saveFile" type="button">Save my backup file</button>
+      <button class="btn btn-ghost" id="copyLink" type="button">Copy my restore link</button>
       <button class="btn btn-ghost" id="copyBackup" type="button">Copy my code</button>
       <span class="saved" id="copyMsg" aria-live="polite"></span>
     </div>
+    <div class="row" style="margin-top:22px">
+      <button class="btn btn-gold" id="openFileBtn" type="button">Restore from my backup file</button>
+      <input type="file" id="fileIn" accept=".txt,text/plain" hidden>
+      <span class="note" id="fileMsg" aria-live="polite"></span>
+    </div>
     <div class="field" style="margin-top:22px">
-      <label for="backupIn">Paste a code from your other device</label>
+      <label for="backupIn">Or paste a code or link from your other device</label>
       <textarea id="backupIn" placeholder="Paste your backup code here"></textarea>
     </div>
     <div class="row" id="restoreRow">
@@ -1702,6 +1709,47 @@ function checkRestoreLink() {
   return true;
 }
 
+function backupFileName() {
+  var nm = (state.name || "my").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "") || "my";
+  var day = state.claimed.length ? Math.max.apply(null, state.claimed) : 0;
+  return "overflow-backup-" + nm + "-day" + day + ".txt";
+}
+
+function saveFile(msgEl) {
+  var text = "My Money Overflow backup ✦\n\nTo bring your overflow back, open the app, tap \"Move to another device\" and then \"Restore from my backup file.\" Or just tap this link:\n\n" + restoreLink() + "\n";
+  var name = backupFileName();
+  var done = function () { markSaved(); renderSafe(); if (msgEl) { msgEl.textContent = "Saved ✦ Keep that file somewhere safe."; } };
+  try {
+    var file = new File([text], name, { type: "text/plain" });
+    if (navigator.canShare && navigator.canShare({ files: [file] }) && /iPhone|iPad|Android/i.test(navigator.userAgent)) {
+      navigator.share({ files: [file], title: "My Money Overflow backup" }).then(done, function () {});
+      return;
+    }
+  } catch (e) {}
+  var blob = new Blob([text], { type: "text/plain" });
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click();
+  setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  done();
+}
+
+function openFile() { $("fileIn").value = ""; $("fileIn").click(); }
+
+function readFile() {
+  var f = $("fileIn").files && $("fileIn").files[0];
+  if (!f) { return; }
+  var r = new FileReader();
+  r.onload = function () {
+    var text = String(r.result || "");
+    if (!parseBackup(text)) { $("fileMsg").textContent = "Hmm, that file doesn't have a backup in it. Try your overflow-backup file."; return; }
+    $("backupIn").value = text;
+    if (state.claimed.length === 0 && state.tx.length === 0) { doRestore(); return; }
+    askRestore();
+  };
+  r.readAsText(f);
+}
+
 function cancelRestore() { $("restoreRow").hidden = false; $("restoreConfirm").hidden = true; }
 
 function doRestore() {
@@ -2116,6 +2164,10 @@ function init() {
   $("moveBtn").addEventListener("click", toggleMove);
   $("copyBackup").addEventListener("click", copyBackup);
   $("copyLink").addEventListener("click", copyLink);
+  $("saveFile").addEventListener("click", function () { saveFile($("copyMsg")); });
+  $("safeFile").addEventListener("click", function () { saveFile($("safeMsg")); setTimeout(renderSafe, 4000); });
+  $("openFileBtn").addEventListener("click", openFile);
+  $("fileIn").addEventListener("change", readFile);
   $("safeCopy").addEventListener("click", safeCopy);
   $("safeLater").addEventListener("click", safeLater);
   try { if (navigator.storage && navigator.storage.persist) { navigator.storage.persist(); } } catch (e) {}
